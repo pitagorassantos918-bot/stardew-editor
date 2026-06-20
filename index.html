@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stardew Editor" />
+  <meta name="theme-color" content="#1a3a2e" />
+  <meta name="description" content="Editor completo de save do Stardew Valley — dinheiro, aparência, receitas, habilidades e muito mais!" />
+  <title>🌾 Stardew Save Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-content">
+      <div class="pixel-farm-icon">🌾</div>
+      <h1 class="loading-title">Stardew Editor</h1>
+      <div class="loading-bar-wrapper">
+        <div class="loading-bar" id="loading-bar"></div>
+      </div>
+      <p class="loading-text" id="loading-text">Acordando os animais...</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="header-icon">🌾</span>
+        <div>
+          <h1 class="header-title">Stardew Editor</h1>
+          <span class="header-subtitle">Save File Editor v2.0</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-backup" class="header-btn hidden" title="Backups">💾</button>
+        <button id="btn-new" class="header-btn" title="Novo">🗂️</button>
+        <button id="btn-save-download" class="header-btn hidden" title="Baixar Save">⬇️</button>
+      </div>
+    </header>
+
+    <!-- Backup Panel (hidden by default) -->
+    <div id="backup-panel" class="backup-panel hidden">
+      <div class="backup-header">
+        <h3>💾 Backups Automáticos</h3>
+        <button id="btn-close-backup" class="backup-close">✕</button>
+      </div>
+      <div id="backup-list" class="backup-list">
+        <div class="backup-empty">Nenhum backup disponível</div>
+      </div>
+      <button id="btn-create-backup" class="btn-backup-create">📸 Criar Backup Agora</button>
+    </div>
+
+    <!-- Upload Area -->
+    <div id="upload-section" class="upload-section">
+      <div class="upload-card">
+        <div class="upload-icon">📁</div>
+        <h2 class="upload-title">Carregar Save File</h2>
+        <p class="upload-desc">Selecione o arquivo de save do Stardew Valley para começar a editar</p>
+        <div class="upload-dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="*" class="file-input-hidden" />
+          <div class="dropzone-content">
+            <div class="dropzone-icon">🎮</div>
+            <p class="dropzone-text">Toque para selecionar o arquivo</p>
+            <p class="dropzone-hint">Arquivo sem extensão (ex: <code>NomeFazenda_123456789</code>)</p>
+          </div>
+        </div>
+        <div class="upload-info-cards">
+          <div class="info-card">
+            <span class="info-icon">📱</span>
+            <div>
+              <strong>iOS/iPhone</strong>
+              <small>Arquivos → Stardew Valley → Saves</small>
+            </div>
+          </div>
+          <div class="info-card">
+            <span class="info-icon">🖥️</span>
+            <div>
+              <strong>PC/Steam</strong>
+              <small>%AppData%\StardewValley\Saves</small>
+            </div>
+          </div>
+        </div>
+        <button id="btn-demo" class="btn-demo">✨ Carregar Save de Demonstração</button>
+      </div>
+    </div>
+
+    <!-- Editor Section -->
+    <div id="editor-section" class="editor-section hidden">
+      <!-- File Info Bar + Farmhand Selector -->
+      <div class="file-info-bar" id="file-info-bar">
+        <div class="file-info-left">
+          <span class="file-dot"></span>
+          <span id="file-name-display">arquivo</span>
+        </div>
+        <div class="file-info-right">
+          <div class="file-modified-badge hidden" id="modified-badge">✏️ Modificado</div>
+          <!-- Farmhand selector -->
+          <div id="farmhand-selector-wrapper" class="farmhand-selector-wrapper hidden">
+            <select id="farmhand-selector" class="farmhand-select">
+              <option value="0">👤 Host</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player Card -->
+      <div class="player-card" id="player-card">
+        <div class="player-avatar" id="player-avatar">👨‍🌾</div>
+        <div class="player-info">
+          <div class="player-name" id="player-name-display">Fazendeiro</div>
+          <div class="player-farm" id="player-farm-display">🏡 Fazenda</div>
+        </div>
+        <div class="player-stats-mini">
+          <div class="mini-stat">
+            <span class="mini-stat-icon">💰</span>
+            <span id="mini-gold" class="mini-stat-val">0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-icon">📅</span>
+            <span id="mini-day" class="mini-stat-val">Dia 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="tab-nav" id="tab-nav">
+        <button class="tab-btn active" data-tab="jogador">👤 Jogador</button>
+        <button class="tab-btn" data-tab="aparencia">🎨 Aparência</button>
+        <button class="tab-btn" data-tab="fazenda">🏡 Fazenda</button>
+        <button class="tab-btn" data-tab="habilidades">⭐ Skills</button>
+        <button class="tab-btn" data-tab="inventario">🎒 Inventário</button>
+        <button class="tab-btn" data-tab="receitas">📖 Receitas</button>
+        <button class="tab-btn" data-tab="relacoes">💝 Relações</button>
+      </nav>
+
+      <!-- Tab Content -->
+      <div class="tab-content-wrapper">
+
+        <!-- ============ JOGADOR TAB ============ -->
+        <div class="tab-content active" id="tab-jogador">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">👤</span>
+              <h3>Informações do Jogador</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Nome do Fazendeiro</label>
+                <input type="text" id="field-farmer-name" class="form-input" placeholder="Seu nome" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nome da Fazenda</label>
+                <input type="text" id="field-farm-name" class="form-input" placeholder="Nome da fazenda" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card highlight-gold">
+            <div class="section-header">
+              <span class="section-icon">💰</span>
+              <h3>Dinheiro</h3>
+            </div>
+            <div class="gold-editor">
+              <div class="gold-display" id="gold-display">0</div>
+              <div class="gold-currency">Gold Coins</div>
+              <input type="number" id="field-money" class="form-input gold-input" min="0" max="2147483647" value="0" />
+              <div class="quick-gold-btns">
+                <button class="quick-btn" data-add="100000">+100k</button>
+                <button class="quick-btn" data-add="500000">+500k</button>
+                <button class="quick-btn" data-add="1000000">+1M</button>
+                <button class="quick-btn" data-set="2147483647">MAX</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">❤️</span>
+              <h3>Vida & Energia</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">❤️ Vida Atual</label>
+                <input type="number" id="field-health" class="form-input" min="0" max="10000" />
+                <button class="btn-max-inline" data-target="field-health" data-max-ref="field-max-health">MAX</button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">❤️ Vida Máxima</label>
+                <input type="number" id="field-max-health" class="form-input" min="100" max="10000" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">⚡ Energia Atual</label>
+                <input type="number" id="field-stamina" class="form-input" min="0" max="10000" step="0.01" />
+                <button class="btn-max-inline" data-target="field-stamina" data-max-ref="field-max-stamina">MAX</button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">⚡ Energia Máxima</label>
+                <input type="number" id="field-max-stamina" class="form-input" min="270" max="10000" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">📅</span>
+              <h3>Data do Jogo</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Dia</label>
+                <input type="number" id="field-day" class="form-input" min="1" max="28" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Estação</label>
+                <select id="field-season" class="form-input form-select">
+                  <option value="spring">🌸 Primavera</option>
+                  <option value="summer">☀️ Verão</option>
+                  <option value="fall">🍂 Outono</option>
+                  <option value="winter">❄️ Inverno</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Ano</label>
+                <input type="number" id="field-year" class="form-input" min="1" max="9999" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Total de Dias Jogados</label>
+                <input type="number" id="field-days-played" class="form-input" min="1" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ APARÊNCIA TAB ============ -->
+        <div class="tab-content" id="tab-aparencia">
+          <!-- Pet -->
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🐾</span>
+              <h3>Animal de Estimação</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Tipo</label>
+                <select id="field-pet-type" class="form-input form-select">
+                  <option value="Dog">🐕 Cachorro</option>
+                  <option value="Cat">🐱 Gato</option>
+                  <option value="Turtle">🐢 Tartaruga</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Raça (Breed 0-2)</label>
+                <input type="number" id="field-pet-breed" class="form-input" min="0" max="2" value="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nome do Pet</label>
+                <input type="text" id="field-pet-name" class="form-input" placeholder="Nome do pet" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Aparência Física -->
+          <div class="section-card highlight-purple">
+            <div class="section-header">
+              <span class="section-icon">🎨</span>
+              <h3>Aparência do Personagem</h3>
+            </div>
+
+            <!-- Skin -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>🧑 Pele (Skin)</span>
+                <span class="appearance-value" id="skin-val">0</span>
+              </div>
+              <div class="skin-swatches" id="skin-swatches">
+                <!-- rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Hair Style -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>💇 Estilo de Cabelo</span>
+                <span class="appearance-value" id="hair-style-val">0</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="hair-style">−</button>
+                <input type="number" id="field-hair-style" class="app-input" min="0" max="73" value="0" />
+                <button class="app-inc" data-field="hair-style">+</button>
+              </div>
+            </div>
+
+            <!-- Hair Color -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>🎨 Cor do Cabelo</span>
+              </div>
+              <div class="color-editor-group">
+                <input type="color" id="field-hair-color" class="color-picker" value="#5a2e0d" />
+                <div class="rgb-group">
+                  <div class="rgb-input-wrap"><label>R</label><input type="number" id="hair-r" class="rgb-input" min="0" max="255" value="90" /></div>
+                  <div class="rgb-input-wrap"><label>G</label><input type="number" id="hair-g" class="rgb-input" min="0" max="255" value="46" /></div>
+                  <div class="rgb-input-wrap"><label>B</label><input type="number" id="hair-b" class="rgb-input" min="0" max="255" value="13" /></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Eye Color -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>👁️ Cor dos Olhos</span>
+              </div>
+              <div class="color-editor-group">
+                <input type="color" id="field-eye-color" class="color-picker" value="#3b7aad" />
+                <div class="rgb-group">
+                  <div class="rgb-input-wrap"><label>R</label><input type="number" id="eye-r" class="rgb-input" min="0" max="255" value="59" /></div>
+                  <div class="rgb-input-wrap"><label>G</label><input type="number" id="eye-g" class="rgb-input" min="0" max="255" value="122" /></div>
+                  <div class="rgb-input-wrap"><label>B</label><input type="number" id="eye-b" class="rgb-input" min="0" max="255" value="173" /></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Accessory -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>👓 Acessório</span>
+                <span class="appearance-value" id="acc-val">-1</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="accessory">−</button>
+                <input type="number" id="field-accessory" class="app-input" min="-1" max="19" value="-1" />
+                <button class="app-inc" data-field="accessory">+</button>
+                <span class="appearance-hint" id="accessory-name">Nenhum</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Roupa -->
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">👕</span>
+              <h3>Roupas</h3>
+            </div>
+
+            <!-- Shirt -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>👕 Camisa (ID)</span>
+                <span class="appearance-value" id="shirt-val">0</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="shirt">−</button>
+                <input type="number" id="field-shirt" class="app-input" min="0" max="256" value="0" />
+                <button class="app-inc" data-field="shirt">+</button>
+              </div>
+            </div>
+
+            <!-- Shirt Color -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>🎨 Cor da Camisa</span>
+              </div>
+              <div class="color-editor-group">
+                <input type="color" id="field-shirt-color" class="color-picker" value="#ffffff" />
+                <div class="rgb-group">
+                  <div class="rgb-input-wrap"><label>R</label><input type="number" id="shirt-r" class="rgb-input" min="0" max="255" value="255" /></div>
+                  <div class="rgb-input-wrap"><label>G</label><input type="number" id="shirt-g" class="rgb-input" min="0" max="255" value="255" /></div>
+                  <div class="rgb-input-wrap"><label>B</label><input type="number" id="shirt-b" class="rgb-input" min="0" max="255" value="255" /></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pants -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>👖 Calça (ID)</span>
+                <span class="appearance-value" id="pants-val">0</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="pants">−</button>
+                <input type="number" id="field-pants" class="app-input" min="0" max="128" value="0" />
+                <button class="app-inc" data-field="pants">+</button>
+              </div>
+            </div>
+
+            <!-- Pants Color -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>🎨 Cor da Calça</span>
+              </div>
+              <div class="color-editor-group">
+                <input type="color" id="field-pants-color" class="color-picker" value="#3d3d3d" />
+                <div class="rgb-group">
+                  <div class="rgb-input-wrap"><label>R</label><input type="number" id="pants-r" class="rgb-input" min="0" max="255" value="61" /></div>
+                  <div class="rgb-input-wrap"><label>G</label><input type="number" id="pants-g" class="rgb-input" min="0" max="255" value="61" /></div>
+                  <div class="rgb-input-wrap"><label>B</label><input type="number" id="pants-b" class="rgb-input" min="0" max="255" value="61" /></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hat -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>🎩 Chapéu (ID)</span>
+                <span class="appearance-value" id="hat-val">-1</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="hat">−</button>
+                <input type="number" id="field-hat" class="app-input" min="-1" max="128" value="-1" />
+                <button class="app-inc" data-field="hat">+</button>
+              </div>
+            </div>
+
+            <!-- Boots -->
+            <div class="appearance-row">
+              <div class="appearance-label">
+                <span>👢 Botas (ID)</span>
+                <span class="appearance-value" id="boots-val">-1</span>
+              </div>
+              <div class="appearance-ctrl">
+                <button class="app-dec" data-field="boots">−</button>
+                <input type="number" id="field-boots" class="app-input" min="-1" max="128" value="-1" />
+                <button class="app-inc" data-field="boots">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gênero e favorito -->
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🎭</span>
+              <h3>Identidade</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Gênero</label>
+                <select id="field-gender" class="form-input form-select">
+                  <option value="Male">👨 Masculino</option>
+                  <option value="Female">👩 Feminino</option>
+                  <option value="Non-binary">🧑 Não-binário</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Comida Favorita</label>
+                <select id="field-favorite" class="form-input form-select">
+                  <option value="Sweet">🍰 Doce</option>
+                  <option value="Sour">🍋 Azedo</option>
+                  <option value="Salty">🧂 Salgado</option>
+                  <option value="Bitter">☕ Amargo</option>
+                  <option value="Spicy">🌶️ Picante</option>
+                  <option value="Savory">🥩 Saboroso</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ FAZENDA TAB ============ -->
+        <div class="tab-content" id="tab-fazenda">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🏡</span>
+              <h3>Informações da Fazenda</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label class="form-label">Tipo de Fazenda</label>
+                <select id="field-farm-type" class="form-input form-select">
+                  <option value="0">🌿 Padrão (Standard)</option>
+                  <option value="1">🐟 Pesca (Riverland)</option>
+                  <option value="2">🌲 Floresta (Forest)</option>
+                  <option value="3">⛰️ Colina (Hill-top)</option>
+                  <option value="4">🎨 Deserto (Wilderness)</option>
+                  <option value="5">🍄 Quatro Cantos (Four Corners)</option>
+                  <option value="6">🌴 Praia (Beach)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card highlight-blue">
+            <div class="section-header">
+              <span class="section-icon">⛏️</span>
+              <h3>Recursos Minerados</h3>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">🪨 Pedras Quebradas</label>
+                <input type="number" id="field-rocks-hit" class="form-input" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🌲 Árvores Cortadas</label>
+                <input type="number" id="field-trees-fallen" class="form-input" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🐟 Peixes Pescados</label>
+                <input type="number" id="field-fish-caught" class="form-input" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🔨 Itens Artesanados</label>
+                <input type="number" id="field-items-crafted" class="form-input" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">💀 Inimigos Derrotados</label>
+                <input type="number" id="field-monsters-killed" class="form-input" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">🎁 Presentes Dados</label>
+                <input type="number" id="field-gifts-given" class="form-input" min="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">📊</span>
+              <h3>Estatísticas Gerais</h3>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-icon">💰</div>
+                <div class="stat-label">Total Ganho</div>
+                <input type="number" id="field-total-earned" class="stat-input" min="0" />
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon">🌱</div>
+                <div class="stat-label">Plantado</div>
+                <input type="number" id="field-seeds-sown" class="stat-input" min="0" />
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon">🌾</div>
+                <div class="stat-label">Colhido</div>
+                <input type="number" id="field-crops-harvested" class="stat-input" min="0" />
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon">💤</div>
+                <div class="stat-label">Noites</div>
+                <input type="number" id="field-nights-slept" class="stat-input" min="0" />
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon">👣</div>
+                <div class="stat-label">Passos</div>
+                <input type="number" id="field-steps-taken" class="stat-input" min="0" />
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon">💌</div>
+                <div class="stat-label">Cartas Enviadas</div>
+                <input type="number" id="field-letters-sent" class="stat-input" min="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ HABILIDADES TAB ============ -->
+        <div class="tab-content" id="tab-habilidades">
+          <div class="section-card highlight-green">
+            <div class="section-header">
+              <span class="section-icon">⭐</span>
+              <h3>Níveis de Habilidade</h3>
+              <button id="btn-max-all-skills" class="btn-max-all">MAX TODAS</button>
+            </div>
+            <div class="skills-list">
+              <div class="skill-item" data-skill="farming">
+                <div class="skill-icon">🌾</div>
+                <div class="skill-info">
+                  <div class="skill-name">Agricultura (Farming)</div>
+                  <div class="skill-bar-wrapper"><div class="skill-bar" id="bar-farming"></div></div>
+                </div>
+                <div class="skill-level-ctrl">
+                  <button class="skill-dec">−</button>
+                  <input type="number" id="skill-farming" class="skill-input" min="0" max="10" value="0" />
+                  <button class="skill-inc">+</button>
+                </div>
+                <div class="skill-xp-group">
+                  <label class="skill-xp-label">XP</label>
+                  <input type="number" id="xp-farming" class="skill-xp-input" min="0" value="0" />
+                </div>
+              </div>
+              <div class="skill-item" data-skill="fishing">
+                <div class="skill-icon">🎣</div>
+                <div class="skill-info">
+                  <div class="skill-name">Pesca (Fishing)</div>
+                  <div class="skill-bar-wrapper"><div class="skill-bar" id="bar-fishing"></div></div>
+                </div>
+                <div class="skill-level-ctrl">
+                  <button class="skill-dec">−</button>
+                  <input type="number" id="skill-fishing" class="skill-input" min="0" max="10" value="0" />
+                  <button class="skill-inc">+</button>
+                </div>
+                <div class="skill-xp-group">
+                  <label class="skill-xp-label">XP</label>
+                  <input type="number" id="xp-fishing" class="skill-xp-input" min="0" value="0" />
+                </div>
+              </div>
+              <div class="skill-item" data-skill="foraging">
+                <div class="skill-icon">🍄</div>
+                <div class="skill-info">
+                  <div class="skill-name">Coleta (Foraging)</div>
+                  <div class="skill-bar-wrapper"><div class="skill-bar" id="bar-foraging"></div></div>
+                </div>
+                <div class="skill-level-ctrl">
+                  <button class="skill-dec">−</button>
+                  <input type="number" id="skill-foraging" class="skill-input" min="0" max="10" value="0" />
+                  <button class="skill-inc">+</button>
+                </div>
+                <div class="skill-xp-group">
+                  <label class="skill-xp-label">XP</label>
+                  <input type="number" id="xp-foraging" class="skill-xp-input" min="0" value="0" />
+                </div>
+              </div>
+              <div class="skill-item" data-skill="mining">
+                <div class="skill-icon">⛏️</div>
+                <div class="skill-info">
+                  <div class="skill-name">Mineração (Mining)</div>
+                  <div class="skill-bar-wrapper"><div class="skill-bar" id="bar-mining"></div></div>
+                </div>
+                <div class="skill-level-ctrl">
+                  <button class="skill-dec">−</button>
+                  <input type="number" id="skill-mining" class="skill-input" min="0" max="10" value="0" />
+                  <button class="skill-inc">+</button>
+                </div>
+                <div class="skill-xp-group">
+                  <label class="skill-xp-label">XP</label>
+                  <input type="number" id="xp-mining" class="skill-xp-input" min="0" value="0" />
+                </div>
+              </div>
+              <div class="skill-item" data-skill="combat">
+                <div class="skill-icon">⚔️</div>
+                <div class="skill-info">
+                  <div class="skill-name">Combate (Combat)</div>
+                  <div class="skill-bar-wrapper"><div class="skill-bar" id="bar-combat"></div></div>
+                </div>
+                <div class="skill-level-ctrl">
+                  <button class="skill-dec">−</button>
+                  <input type="number" id="skill-combat" class="skill-input" min="0" max="10" value="0" />
+                  <button class="skill-inc">+</button>
+                </div>
+                <div class="skill-xp-group">
+                  <label class="skill-xp-label">XP</label>
+                  <input type="number" id="xp-combat" class="skill-xp-input" min="0" value="0" />
+                </div>
+              </div>
+            </div>
+            <div class="xp-reference">
+              <h4>📋 XP por Nível</h4>
+              <div class="xp-table">
+                <span>Nv.1 = 100 XP</span><span>Nv.2 = 380 XP</span><span>Nv.3 = 770 XP</span>
+                <span>Nv.4 = 1300 XP</span><span>Nv.5 = 2150 XP</span><span>Nv.6 = 3300 XP</span>
+                <span>Nv.7 = 4800 XP</span><span>Nv.8 = 6900 XP</span><span>Nv.9 = 10000 XP</span>
+                <span>Nv.10 = 15000 XP</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ INVENTÁRIO TAB ============ -->
+        <div class="tab-content" id="tab-inventario">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🎒</span>
+              <h3>Inventário do Jogador</h3>
+              <button id="btn-add-item" class="btn-add">+ Adicionar</button>
+            </div>
+            <div id="inventory-list" class="inventory-list"></div>
+          </div>
+          <!-- Add Item Modal -->
+          <div id="add-item-modal" class="modal hidden">
+            <div class="modal-backdrop"></div>
+            <div class="modal-box">
+              <div class="modal-header">
+                <h3>🎁 Adicionar Item</h3>
+                <button class="modal-close" id="modal-close-item">✕</button>
+              </div>
+              <div class="modal-body">
+                <div class="search-bar-wrapper">
+                  <input type="text" id="item-search" class="form-input" placeholder="🔍 Buscar item ou ID..." />
+                </div>
+                <div id="item-search-results" class="item-search-results"></div>
+                <div class="selected-item-info hidden" id="selected-item-info">
+                  <div class="selected-item-preview">
+                    <span id="selected-item-icon">📦</span>
+                    <div>
+                      <div id="selected-item-name" class="selected-item-name">Item</div>
+                      <div id="selected-item-id" class="selected-item-id">ID: 0</div>
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label class="form-label">Quantidade</label>
+                      <input type="number" id="item-qty" class="form-input" min="1" max="999" value="1" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Qualidade</label>
+                      <select id="item-quality" class="form-input form-select">
+                        <option value="0">Normal</option>
+                        <option value="1">⭐ Prata</option>
+                        <option value="2">⭐⭐ Ouro</option>
+                        <option value="4">💜 Iridescente</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button id="btn-confirm-add-item" class="btn-primary">Adicionar ao Inventário</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ RECEITAS TAB ============ -->
+        <div class="tab-content" id="tab-receitas">
+          <!-- Culinária -->
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🍳</span>
+              <h3>Receitas de Culinária</h3>
+              <div class="recipe-header-btns">
+                <button id="btn-unlock-all-cooking" class="btn-max-all">TODAS</button>
+                <button id="btn-lock-all-cooking" class="btn-lock-all">NENHUMA</button>
+              </div>
+            </div>
+            <div class="recipe-search-bar">
+              <input type="text" id="cooking-search" class="form-input" placeholder="🔍 Filtrar receitas..." />
+            </div>
+            <div class="recipe-progress">
+              <div class="recipe-progress-bar" id="cooking-progress-bar"></div>
+              <span id="cooking-progress-text">0 / 0</span>
+            </div>
+            <div id="cooking-recipes-list" class="recipes-list"></div>
+          </div>
+
+          <!-- Artesanato -->
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">🔨</span>
+              <h3>Receitas de Artesanato (Crafting)</h3>
+              <div class="recipe-header-btns">
+                <button id="btn-unlock-all-crafting" class="btn-max-all">TODAS</button>
+                <button id="btn-lock-all-crafting" class="btn-lock-all">NENHUMA</button>
+              </div>
+            </div>
+            <div class="recipe-search-bar">
+              <input type="text" id="crafting-search" class="form-input" placeholder="🔍 Filtrar receitas..." />
+            </div>
+            <div class="recipe-progress">
+              <div class="recipe-progress-bar" id="crafting-progress-bar"></div>
+              <span id="crafting-progress-text">0 / 0</span>
+            </div>
+            <div id="crafting-recipes-list" class="recipes-list"></div>
+          </div>
+        </div>
+
+        <!-- ============ RELAÇÕES TAB ============ -->
+        <div class="tab-content" id="tab-relacoes">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-icon">💝</span>
+              <h3>Pontos de Amizade (Hearts)</h3>
+              <button id="btn-max-all-relations" class="btn-max-all">MAX TODOS</button>
+            </div>
+            <p class="section-note">💡 250 pontos = 1 coração. Máximo: 14 corações = 3500 pts (cônjuge: 3750)</p>
+            <div class="relation-search-bar">
+              <input type="text" id="relation-search" class="form-input" placeholder="🔍 Buscar personagem..." />
+            </div>
+            <div id="relations-list" class="relations-list"></div>
+          </div>
+        </div>
+
+      </div><!-- end tab-content-wrapper -->
+
+      <!-- FAB Button -->
+      <div class="fab-wrapper">
+        <button id="btn-apply" class="fab-btn hidden">
+          <span class="fab-icon">✅</span>
+          <span class="fab-text">Aplicar & Baixar Save</span>
+        </button>
+      </div>
+    </div><!-- end editor-section -->
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <footer class="app-footer">
+      <p>🌾 Stardew Editor v2.0 • Compatível com Stardew Valley 1.6 • Feito com ❤️</p>
+    </footer>
+  </div><!-- end app -->
+
+  <script src="items.js"></script>
+  <script src="relations.js"></script>
+  <script src="recipes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

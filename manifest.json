@@ -1,0 +1,20 @@
+{
+  "name": "Stardew Save Editor",
+  "short_name": "Stardew Editor",
+  "description": "Editor de save file do Stardew Valley - edite dinheiro, habilidades, itens e muito mais!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1f17",
+  "theme_color": "#1a3a2e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%231a3a2e' rx='80'/><text x='256' y='340' font-size='300' text-anchor='middle'>🌾</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "utilities"],
+  "lang": "pt-BR"
+}
